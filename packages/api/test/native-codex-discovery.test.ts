@@ -82,6 +82,8 @@ test('Codex model discovery preserves native history and exposes only catalog me
 
 for (const scenario of [
   { output: 'Logged in using an API key - private-sentinel', code: 0, expected: 'configured' },
+  // codex-cli 0.174+ prints "API key configured - <redacted>" for `codex login status`.
+  { output: 'API key configured - private-sentinel', code: 0, expected: 'configured' },
   {
     output: 'WARNING: unable to create PATH alias - private-sentinel\nLogged in using ChatGPT',
     code: 0,

@@ -37,7 +37,10 @@ export async function probeCodexLogin(command: string, cwd: string): Promise<unk
   const lines = output.split(/\r?\n/).map((line) => line.trim());
   if (!result.failed && lines.some((line) => /^Logged in using ChatGPT(?:\s|$)/.test(line)))
     return { account: { type: 'chatgpt' } };
-  if (!result.failed && lines.some((line) => /^Logged in using an API key(?:\s|$)/.test(line)))
+  if (
+    !result.failed &&
+    lines.some((line) => /^(?:Logged in using an API key|API key configured)(?:\s|$)/.test(line))
+  )
     return { account: { type: 'apiKey' } };
   if (result.code === 1 && output === 'Not logged in') {
     const requiresOpenaiAuth = nativeProviderRequiresOpenaiAuth(cwd);
