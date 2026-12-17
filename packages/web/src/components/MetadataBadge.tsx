@@ -2,6 +2,13 @@
 
 import { useState } from 'react';
 import type { ChatMessageMetadata } from '@/stores/chatStore';
+import {
+  formatCacheHitPercent,
+  formatExactTokens,
+  formatTokensPerSecond,
+  type MessageUsageSummary,
+  summarizeMessageUsage,
+} from './message-usage';
 import { formatCost, formatTokenCount } from './status-helpers';
 
 interface MetadataBadgeProps {
@@ -118,6 +125,43 @@ function ModelLabel({ metadata }: MetadataBadgeProps) {
   );
 }
 
+/**
+ * dsh-web-style usage breakdown shown when the message footer is expanded.
+ * Every row is derived from the message's normalized `TokenUsage`; missing
+ * fields are omitted rather than rendered as fake zeros.
+ */
+export function MessageUsageDetails({
+  metadata,
+  summary,
+}: {
+  metadata: ChatMessageMetadata;
+  summary: MessageUsageSummary;
+}) {
+  const rows: [string, string][] = [];
+  if (summary.totalTokens != null) rows.push(['本轮用量', `${formatExactTokens(summary.totalTokens)} tok`]);
+  rows.push(['提供方 / 模型', `${metadata.provider || 'unknown'} / ${metadata.model || 'unknown'}`]);
+  if (summary.cacheHitPercent != null) rows.push(['缓存命中', formatCacheHitPercent(summary.cacheHitPercent)]);
+  if (summary.uncachedInputTokens != null)
+    rows.push(['未缓存输入', `${formatExactTokens(summary.uncachedInputTokens)} tok`]);
+  if (summary.cacheReadTokens != null) rows.push(['缓存读取', `${formatExactTokens(summary.cacheReadTokens)} tok`]);
+  if (summary.cacheWriteTokens != null) rows.push(['缓存写入', `${formatExactTokens(summary.cacheWriteTokens)} tok`]);
+  if (summary.outputTokens != null) rows.push(['输出', `${formatExactTokens(summary.outputTokens)} tok`]);
+  if (summary.tokensPerSecond != null) rows.push(['吞吐速率', formatTokensPerSecond(summary.tokensPerSecond)]);
+  return (
+    <dl
+      data-testid="message-usage-details"
+      className="mt-1 ml-1 grid w-fit grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-micro"
+    >
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-cafe-muted">{label}</dt>
+          <dd className="tabular-nums text-right text-cafe-secondary">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function MetadataBadge({ metadata }: MetadataBadgeProps) {
   const [expanded, setExpanded] = useState(false);
 
@@ -126,11 +170,13 @@ export function MetadataBadge({ metadata }: MetadataBadgeProps) {
 
   const hasTokens = usage && (usage.inputTokens != null || usage.outputTokens != null || usage.totalTokens != null);
   const cachePct = usage ? cachePercent(usage.inputTokens, usage.cacheReadTokens) : null;
+  const summary = summarizeMessageUsage(usage);
 
   const badge = (
     <button
       type="button"
       data-testid="message-metadata"
+      aria-expanded={expanded}
       onClick={() => setExpanded((v) => !v)}
       className="mt-1 text-micro text-cafe-muted hover:text-cafe-secondary transition-colors cursor-pointer select-none flex items-center gap-0 flex-wrap text-left"
     >
@@ -185,28 +231,39 @@ export function MetadataBadge({ metadata }: MetadataBadgeProps) {
               </span>
             </>
           )}
+          {summary?.tokensPerSecond != null && (
+            <>
+              <span className="text-cafe-muted"> · </span>
+              <span className="tabular-nums" data-tokens-per-second={String(summary.tokensPerSecond)}>
+                {formatTokensPerSecond(summary.tokensPerSecond)}
+              </span>
+            </>
+          )}
         </span>
       )}
 
-      {expanded && metadata.sessionId && (
-        <span className="ml-1 text-cafe-muted">· {metadata.sessionId.slice(0, 12)}...</span>
-      )}
       {/* F319 Phase F: full response id, selectable, for provider support lookups. */}
     </button>
   );
 
-  // F319 Phase F: the full response id sits OUTSIDE the <button> — text inside a button is not
+  // F319 Phase F: expanded content sits OUTSIDE the <button> — text inside a button is not
   // selectable in Chromium even with user-select:text (verified in browser), so it could not be copied.
-  if (!expanded || !metadata.servedResponseId) return badge;
+  if (!expanded) return badge;
   return (
-    <div className="flex flex-wrap items-center">
+    <div className="flex flex-col items-start">
       {badge}
-      <span
-        className="mt-1 ml-1 text-micro text-cafe-muted select-text cursor-text break-all"
-        data-served-response-id={metadata.servedResponseId}
-      >
-        response {metadata.servedResponseId}
-      </span>
+      {summary && <MessageUsageDetails metadata={metadata} summary={summary} />}
+      {metadata.sessionId && (
+        <span className="mt-0.5 ml-1 text-micro text-cafe-muted">· {metadata.sessionId.slice(0, 12)}...</span>
+      )}
+      {metadata.servedResponseId && (
+        <span
+          className="mt-1 ml-1 text-micro text-cafe-muted select-text cursor-text break-all"
+          data-served-response-id={metadata.servedResponseId}
+        >
+          response {metadata.servedResponseId}
+        </span>
+      )}
     </div>
   );
 }
