@@ -60,6 +60,8 @@ export interface TokenUsage {
   durationApiMs?: number;
   /** Display-only whole-turn wall clock (includes tool time), NOT provider model duration. */
   turnWallClockMs?: number;
+  /** True when inputTokens/totalTokens are cumulative across turns (e.g. Gemini CLI stats), not this turn's. */
+  isCumulativeUsage?: boolean;
   numTurns?: number;
   /** F24: context window capacity (exact when provided by backend) */
   contextWindowSize?: number;
