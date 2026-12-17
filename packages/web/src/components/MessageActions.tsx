@@ -244,8 +244,13 @@ export function MessageActions({
   const isRecalled = Boolean(message.extra?.recall);
   const invocationTrajectory = describeMessageInvocationTrajectory(message);
   const canAct = (isUser || isAssistant) && !message.isStreaming && !message.queuedEntryId && !isRecalled;
-  // #699: Reply is available on all message types (not just user/assistant)
+  // #699: Reply is available on authored messages (user/assistant). System and
+  // briefing rows are internal, non-routable content: the server silently drops
+  // any replyTo naming one (isInternalNonQuotableParent), so never offer the
+  // reply affordance for a parent that can never be quoted.
+  const internalNonQuotableParent = message.type === 'system' || message.origin === 'briefing';
   const canReply = !message.isStreaming && !message.queuedEntryId && !isRecalled;
+  const canQuote = canReply && !internalNonQuotableParent;
   // A processing lifecycle can exist before its assistant bubble has any body.
   // In that state MessageActionSlot has not mounted, so the legacy fallback dock
   // would float over the author row. Wait for the real bubble-owned slot instead.
@@ -472,15 +477,18 @@ export function MessageActions({
           inOverlay ? 'relative' : actionSlot ? actionSlotPositionClass : `absolute ${toolbarPositionClass}`
         }
         onSelect={hasSelectionShortcut ? () => onEnterSelection?.(message.id) : undefined}
-        onReply={() =>
-          useChatStore.getState().setReplyTo({
-            id: message.id,
-            content: message.content,
-            from: message.from,
-            source: message.source,
-            senderCatId: message.catId ?? null,
-            threadId,
-          })
+        onReply={
+          canQuote
+            ? () =>
+                useChatStore.getState().setReplyTo({
+                  id: message.id,
+                  content: message.content,
+                  from: message.from,
+                  source: message.source,
+                  senderCatId: message.catId ?? null,
+                  threadId,
+                })
+            : undefined
         }
         onTrajectory={invocationTrajectory ? () => openMessageInvocationTrajectory(message, threadId) : undefined}
         onDelete={handleSoftDelete}
@@ -528,31 +536,33 @@ export function MessageActions({
             />
           )}
           <CopyIdButton messageId={message.id} />
-          <button
-            type="button"
-            onClick={() => {
-              useChatStore.getState().setReplyTo({
-                id: message.id,
-                content: message.content,
-                from: message.from,
-                source: message.source,
-                senderCatId: message.catId === undefined ? null : message.catId,
-                threadId,
-              });
-            }}
-            className="p-1 rounded hover:bg-cafe-surface-elevated text-cafe-muted hover:text-cafe-primary transition-colors"
-            title="引用回复"
-            aria-label="引用回复"
-          >
-            <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M3 10h10a5 5 0 015 5v6M3 10l6-6M3 10l6 6"
-              />
-            </svg>
-          </button>
+          {canQuote && (
+            <button
+              type="button"
+              onClick={() => {
+                useChatStore.getState().setReplyTo({
+                  id: message.id,
+                  content: message.content,
+                  from: message.from,
+                  source: message.source,
+                  senderCatId: message.catId === undefined ? null : message.catId,
+                  threadId,
+                });
+              }}
+              className="p-1 rounded hover:bg-cafe-surface-elevated text-cafe-muted hover:text-cafe-primary transition-colors"
+              title="引用回复"
+              aria-label="引用回复"
+            >
+              <svg aria-hidden="true" className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M3 10h10a5 5 0 015 5v6M3 10l6-6M3 10l6 6"
+                />
+              </svg>
+            </button>
+          )}
           {invocationTrajectory && !isAssistant && (
             <button
               type="button"

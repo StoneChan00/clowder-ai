@@ -67,7 +67,7 @@ interface Props {
   canAct: boolean;
   isUser: boolean;
   onSelect?: () => void;
-  onReply: () => void;
+  onReply?: () => void;
   onTrajectory?: () => void;
   onDelete: () => void;
   onMore: () => void;
@@ -136,7 +136,7 @@ export function MessageActionsDock({
         onClick={compact ? onCompactClose : undefined}
       >
         {onSelect && <DockAction label={t.select} icon="select" onClick={onSelect} />}
-        <DockAction label={t.reply} icon="reply" onClick={onReply} />
+        {onReply && <DockAction label={t.reply} icon="reply" onClick={onReply} />}
         {onTrajectory && <DockAction label={t.trajectory} icon="trajectory" onClick={onTrajectory} />}
         {speaks && (
           <DockAction

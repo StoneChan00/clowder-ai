@@ -241,6 +241,31 @@ describe('MessageActions selection entry', () => {
     expect(toolbar?.querySelector('button[title="删除"]')).not.toBeNull();
   });
 
+  it('does not offer reply-quote on system/briefing rows the server never accepts as reply parents', () => {
+    const replyButton = () => container.querySelector('button[title="引用回复"], button[aria-label="引用回复"]');
+    React.act(() => {
+      root.render(
+        <MessageActions
+          message={message({ id: 'briefing-1', type: 'system', origin: 'briefing', content: 'Context Briefing' })}
+          threadId="thread-1"
+        >
+          <p>briefing card</p>
+        </MessageActions>,
+      );
+    });
+    expect(replyButton()).toBeNull();
+    expect(container.querySelector('button[aria-label^="复制消息 ID:"]')).not.toBeNull();
+
+    React.act(() => {
+      root.render(
+        <MessageActions message={message({ id: 'system-1', type: 'system', content: 'system notice' })} threadId="thread-1">
+          <p>system notice</p>
+        </MessageActions>,
+      );
+    });
+    expect(replyButton()).toBeNull();
+  });
+
   it('does not duplicate the message-header trajectory anchor in the floating action dock', () => {
     const lifecycle = (status: 'completed' | 'failed'): ChatMessage['lifecycle'] => ({
       kind: 'response',
