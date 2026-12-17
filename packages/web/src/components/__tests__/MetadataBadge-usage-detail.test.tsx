@@ -34,6 +34,73 @@ describe('MetadataBadge usage throughput', () => {
     );
     expect(html).not.toContain('tok/s');
     expect(html).not.toContain('data-tokens-per-second');
+    expect(html).not.toContain('data-turn-average-tokens-per-second');
+  });
+
+  it('labels wall-clock speed as a turn average that includes tool time', () => {
+    const usageWallClock = { inputTokens: 1_000, outputTokens: 100, turnWallClockMs: 2_000 };
+    const html = renderToStaticMarkup(
+      <MetadataBadge metadata={{ model: 'deepseek-flash', provider: 'opencode', usage: usageWallClock }} />,
+    );
+    expect(html).toContain('轮均 50.0 tok/s');
+    expect(html).toContain('data-turn-average-tokens-per-second="50"');
+    expect(html).toContain('title="轮次平均速度（含工具时间）"');
+    expect(html).not.toContain('data-tokens-per-second');
+
+    const detailsHtml = renderToStaticMarkup(
+      <MessageUsageDetails
+        metadata={{ model: 'deepseek-flash', provider: 'opencode', usage: usageWallClock }}
+        summary={summarizeMessageUsage(usageWallClock)!}
+      />,
+    );
+    expect(detailsHtml).toContain('轮次平均速度（含工具时间）');
+    expect(detailsHtml).toContain('50.0 tok/s');
+    expect(detailsHtml).not.toContain('吞吐速率');
+  });
+
+  it('labels cross-turn cumulative usage and omits per-turn rates', () => {
+    const cumulativeUsage = {
+      inputTokens: 10_000,
+      outputTokens: 500,
+      durationMs: 5_000,
+      turnWallClockMs: 8_000,
+      isCumulativeUsage: true,
+    };
+    const html = renderToStaticMarkup(
+      <MetadataBadge metadata={{ model: 'gemini', provider: 'google', usage: cumulativeUsage }} />,
+    );
+    expect(html).not.toContain('tok/s');
+    const detailsHtml = renderToStaticMarkup(
+      <MessageUsageDetails
+        metadata={{ model: 'gemini', provider: 'google', usage: cumulativeUsage }}
+        summary={summarizeMessageUsage(cumulativeUsage)!}
+      />,
+    );
+    expect(detailsHtml).toContain('跨轮累计');
+    expect(detailsHtml).not.toContain('本轮用量');
+    expect(detailsHtml).not.toContain('tok/s');
+  });
+
+  it('omits cache rows when the provider reported no cache fields', () => {
+    const noCache = { inputTokens: 1_000, outputTokens: 50 };
+    const detailsHtml = renderToStaticMarkup(
+      <MessageUsageDetails
+        metadata={{ model: 'deepseek-flash', provider: 'opencode', usage: noCache }}
+        summary={summarizeMessageUsage(noCache)!}
+      />,
+    );
+    expect(detailsHtml).toContain('未缓存输入');
+    expect(detailsHtml).toContain('1,000 tok');
+    expect(detailsHtml).not.toContain('缓存读取');
+    expect(detailsHtml).not.toContain('缓存写入');
+    expect(detailsHtml).not.toContain('缓存命中');
+  });
+
+  it('shows an expand affordance only when usage is present', () => {
+    expect(renderToStaticMarkup(<MetadataBadge metadata={metadata} />)).toContain('data-icon="usage-detail-chevron"');
+    expect(
+      renderToStaticMarkup(<MetadataBadge metadata={{ model: 'deepseek-flash', provider: 'deepseek-official' }} />),
+    ).not.toContain('data-icon="usage-detail-chevron"');
   });
 
   it('renders the dsh-web-style breakdown rows', () => {

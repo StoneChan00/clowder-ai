@@ -1,5 +1,6 @@
 import type { RoutingPreflightDecisionV1 } from '@cat-cafe/shared';
 import { InvocationServiceScope } from '../invocation/invocation-service-scope.js';
+import { routeUsageDelta } from './route-usage-totals.js';
 import { isRoutingOwnerAttempt } from './routing-owner-attempt.js';
 import { routingPreflightNotice } from './routing-preflight-notice.js';
 import { persistStartupRecovery } from './startup-recovery-projection.js';
@@ -602,6 +603,9 @@ export async function* routeSerial(
 
   // F153: Trace propagation — track per-invocation spans and route-level token totals
   let routeTotalTokens = 0;
+  // Last cumulative_turn snapshot total per cat (opencode multi-step), so route
+  // aggregation keeps the latest snapshot instead of summing snapshots.
+  const cumulativeRouteTokensByCat = new Map<string, number>();
 
   // F155: Guide interceptor — resume existing guide state only
   const guideCtx = await prepareGuideContext({
@@ -2140,7 +2144,12 @@ export async function* routeSerial(
               }
               // F153: Accumulate invocation tokens for route aggregate
               if (parsed.type === 'invocation_usage' && parsed.usage) {
-                routeTotalTokens += (parsed.usage.inputTokens ?? 0) + (parsed.usage.outputTokens ?? 0);
+                routeTotalTokens += routeUsageDelta(
+                  parsed.usage,
+                  parsed.usageScope,
+                  typeof parsed.catId === 'string' ? parsed.catId : effectiveMsg.catId,
+                  cumulativeRouteTokensByCat,
+                );
               }
               // F118 AC-C3 / F117: timeout diagnostics persist with the response they explain.
               persistedMetadata = withTimeoutDiagnostics(persistedMetadata, parsed);

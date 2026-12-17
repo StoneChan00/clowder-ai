@@ -138,7 +138,8 @@ export function MessageUsageDetails({
   summary: MessageUsageSummary;
 }) {
   const rows: [string, string][] = [];
-  if (summary.totalTokens != null) rows.push(['本轮用量', `${formatExactTokens(summary.totalTokens)} tok`]);
+  if (summary.totalTokens != null)
+    rows.push([summary.cumulative ? '跨轮累计' : '本轮用量', `${formatExactTokens(summary.totalTokens)} tok`]);
   rows.push(['提供方 / 模型', `${metadata.provider || 'unknown'} / ${metadata.model || 'unknown'}`]);
   if (summary.cacheHitPercent != null) rows.push(['缓存命中', formatCacheHitPercent(summary.cacheHitPercent)]);
   if (summary.uncachedInputTokens != null)
@@ -147,6 +148,8 @@ export function MessageUsageDetails({
   if (summary.cacheWriteTokens != null) rows.push(['缓存写入', `${formatExactTokens(summary.cacheWriteTokens)} tok`]);
   if (summary.outputTokens != null) rows.push(['输出', `${formatExactTokens(summary.outputTokens)} tok`]);
   if (summary.tokensPerSecond != null) rows.push(['吞吐速率', formatTokensPerSecond(summary.tokensPerSecond)]);
+  if (summary.turnAverageTokensPerSecond != null)
+    rows.push(['轮次平均速度（含工具时间）', formatTokensPerSecond(summary.turnAverageTokensPerSecond)]);
   return (
     <dl
       data-testid="message-usage-details"
@@ -193,7 +196,7 @@ export function MetadataBadge({ metadata }: MetadataBadgeProps) {
       )}
 
       {hasTokens && (
-        <span className="ml-1 animate-fade-in">
+        <span className="ml-1 animate-fade-in" title={summary?.cumulative ? '跨轮累计用量' : undefined}>
           <span className="text-cafe-muted"> · </span>
           {usage.inputTokens != null && (
             <span className="tabular-nums">
@@ -239,7 +242,35 @@ export function MetadataBadge({ metadata }: MetadataBadgeProps) {
               </span>
             </>
           )}
+          {summary?.tokensPerSecond == null && summary?.turnAverageTokensPerSecond != null && (
+            <>
+              <span className="text-cafe-muted"> · </span>
+              <span
+                className="tabular-nums"
+                title="轮次平均速度（含工具时间）"
+                data-turn-average-tokens-per-second={String(summary.turnAverageTokensPerSecond)}
+              >
+                轮均 {formatTokensPerSecond(summary.turnAverageTokensPerSecond)}
+              </span>
+            </>
+          )}
         </span>
+      )}
+
+      {summary && (
+        <svg
+          data-icon="usage-detail-chevron"
+          aria-hidden="true"
+          className={`ml-0.5 h-3 w-3 flex-shrink-0 transition-transform ${expanded ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
       )}
 
       {/* F319 Phase F: full response id, selectable, for provider support lookups. */}

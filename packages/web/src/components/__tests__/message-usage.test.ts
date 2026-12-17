@@ -26,28 +26,44 @@ describe('summarizeMessageUsage', () => {
     });
   });
 
-  it('falls back to input + output when totalTokens is absent and prefers durationApiMs', () => {
+  it('keeps unreported cache fields unknown instead of showing 0', () => {
+    const summary = summarizeMessageUsage({ inputTokens: 1_000, outputTokens: 50 });
+    expect(summary).toEqual({ totalTokens: 1_050, uncachedInputTokens: 1_000, outputTokens: 50 });
+    expect(summary?.cacheReadTokens).toBeUndefined();
+    expect(summary?.cacheWriteTokens).toBeUndefined();
+    expect(summary?.cacheHitPercent).toBeUndefined();
+  });
+
+  it('reports provider timing as throughput and the wall clock as a separate average', () => {
+    const provider = summarizeMessageUsage({ outputTokens: 1_000, durationMs: 100_000, durationApiMs: 5_000 });
+    expect(provider?.tokensPerSecond).toBe(200);
+    expect(provider?.turnAverageTokensPerSecond).toBeUndefined();
+
+    const wallClock = summarizeMessageUsage({ outputTokens: 1_000, turnWallClockMs: 20_000 });
+    expect(wallClock?.tokensPerSecond).toBeUndefined();
+    expect(wallClock?.turnAverageTokensPerSecond).toBe(50);
+
+    const both = summarizeMessageUsage({ outputTokens: 1_000, durationApiMs: 5_000, turnWallClockMs: 20_000 });
+    expect(both?.tokensPerSecond).toBe(200);
+    expect(both?.turnAverageTokensPerSecond).toBe(50);
+  });
+
+  it('does not treat cross-turn cumulative usage as this turn nor compute per-turn rates', () => {
     const summary = summarizeMessageUsage({
-      inputTokens: 1_000,
+      inputTokens: 10_000,
       outputTokens: 500,
-      cacheReadTokens: 250,
-      durationMs: 100_000,
-      durationApiMs: 5_000,
+      durationMs: 5_000,
+      turnWallClockMs: 8_000,
+      isCumulativeUsage: true,
     });
-    expect(summary?.totalTokens).toBe(1_500);
-    expect(summary?.uncachedInputTokens).toBe(750);
-    expect(summary?.cacheHitPercent).toBe(25);
-    expect(summary?.tokensPerSecond).toBe(100);
-  });
-
-  it('keeps a reported totalTokens and omits throughput without a duration', () => {
-    const summary = summarizeMessageUsage({ totalTokens: 123, outputTokens: 10 });
-    expect(summary?.totalTokens).toBe(123);
-    expect(summary?.uncachedInputTokens).toBeUndefined();
+    expect(summary?.totalTokens).toBe(10_500);
+    expect(summary?.cumulative).toBe(true);
     expect(summary?.tokensPerSecond).toBeUndefined();
+    expect(summary?.turnAverageTokensPerSecond).toBeUndefined();
   });
 
-  it('returns null when there is no token data', () => {
+  it('keeps a reported totalTokens and returns null when there is no token data', () => {
+    expect(summarizeMessageUsage({ totalTokens: 123, outputTokens: 10 })?.totalTokens).toBe(123);
     expect(summarizeMessageUsage(undefined)).toBeNull();
     expect(summarizeMessageUsage({ costUsd: 0.01 })).toBeNull();
   });

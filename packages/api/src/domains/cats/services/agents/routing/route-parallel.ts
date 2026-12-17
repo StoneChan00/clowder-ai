@@ -1,4 +1,5 @@
 import { InvocationServiceScope } from '../invocation/invocation-service-scope.js';
+import { routeUsageDelta } from './route-usage-totals.js';
 import { isRoutingOwnerAttempt } from './routing-owner-attempt.js';
 import { routingPreflightNotice } from './routing-preflight-notice.js';
 import { persistStartupRecovery } from './startup-recovery-projection.js';
@@ -1230,6 +1231,9 @@ async function* routeParallelPrepared(
   let yieldedFinalDone = false;
   // F153: Accumulate total tokens across all parallel streams for route aggregate
   let routeTotalTokens = 0;
+  // Last cumulative_turn snapshot total per cat (opencode multi-step), so route
+  // aggregation keeps the latest snapshot instead of summing snapshots.
+  const cumulativeRouteTokensByCat = new Map<string, number>();
 
   // #80: Per-cat draft flush state
   const catFlushTime = new Map<string, number>();
@@ -1385,7 +1389,12 @@ async function* routeParallelPrepared(
           }
           // F153: Accumulate invocation tokens for route aggregate
           if (parsed.type === 'invocation_usage' && parsed.usage) {
-            routeTotalTokens += (parsed.usage.inputTokens ?? 0) + (parsed.usage.outputTokens ?? 0);
+            routeTotalTokens += routeUsageDelta(
+              parsed.usage,
+              parsed.usageScope,
+              typeof parsed.catId === 'string' ? parsed.catId : effectiveMsg.catId,
+              cumulativeRouteTokensByCat,
+            );
           }
           // F118 AC-C3 / F117: timeout diagnostics persist with the response they explain.
           const catMetadata = withTimeoutDiagnostics(catMeta.get(effectiveMsg.catId), parsed);

@@ -1222,7 +1222,7 @@ describe('invokeSingleCat audit events (P1 fix)', () => {
     assert.equal(payload.usage.costUsd, 0.03);
   });
 
-  it('accumulates opencode agent_loop step usage and attaches a fallback turn duration for the footer', async () => {
+  it('accumulates opencode agent_loop step usage and marks it cumulative_turn for the footer', async () => {
     const multiStep = {
       async *invoke() {
         yield { type: 'text', catId: 'opus', content: 'working', timestamp: Date.now() };
@@ -1278,15 +1278,22 @@ describe('invokeSingleCat audit events (P1 fix)', () => {
         }
       });
     assert.equal(usagePayloads.length, 2, 'one invocation_usage per opencode step');
+    for (const payload of usagePayloads) {
+      assert.equal(payload.usageScope, 'cumulative_turn', 'mid-stream snapshots are marked cumulative');
+    }
     assert.equal(usagePayloads[1].usage.inputTokens, 1000);
     assert.equal(usagePayloads[1].usage.outputTokens, 50);
     assert.equal(usagePayloads[1].usage.cacheReadTokens, 800);
-    assert.equal(typeof usagePayloads[1].usage.durationMs, 'number', 'fallback turn duration');
+    assert.equal(usagePayloads[1].usage.totalTokens, 1050, 'totalTokens re-derived from accumulated input+output');
+    assert.equal(typeof usagePayloads[1].usage.turnWallClockMs, 'number', 'display-only wall clock');
+    assert.equal(usagePayloads[1].usage.durationMs, undefined, 'provider durationMs is not polluted');
 
     const doneMsg = msgs.find((m) => m.type === 'done');
     assert.equal(doneMsg?.metadata?.usage?.inputTokens, 1000);
     assert.equal(doneMsg?.metadata?.usage?.outputTokens, 50);
-    assert.equal(typeof doneMsg?.metadata?.usage?.durationMs, 'number');
+    assert.equal(doneMsg?.metadata?.usage?.totalTokens, 1050);
+    assert.equal(typeof doneMsg?.metadata?.usage?.turnWallClockMs, 'number');
+    assert.equal(doneMsg?.metadata?.usage?.durationMs, undefined);
   });
 
   it('F319 Phase E.1: invocation_usage carries the observed served facts so live bubbles see them without a reload', async () => {

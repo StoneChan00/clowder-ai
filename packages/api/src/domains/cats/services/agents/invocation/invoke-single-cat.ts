@@ -653,7 +653,7 @@ import {
   completeCapsuleForSeal,
   type RouteStateContinuityCapsule,
 } from './CollaborationContinuityCapsule.js';
-import { accumulateTurnDisplayUsage, withDisplayDuration } from './display-usage.js';
+import { accumulateTurnDisplayUsage, withTurnWallClock } from './display-usage.js';
 import type { ResumeFailureKind } from './invoke-helpers.js';
 import {
   classifyResumeFailure,
@@ -4116,9 +4116,11 @@ async function* invokePreparedSingleCat(deps: InvocationDeps, params: Invocation
           content: JSON.stringify({
             type: 'invocation_usage',
             catId,
-            // Whole-turn display usage (accumulated opencode steps + fallback turn
-            // duration when the provider reported none) drives footer breakdown/tok/s.
-            usage: withDisplayDuration(displayUsage, Date.now() - startTime),
+            // Whole-turn display usage for the message footer. Mid-stream agent_loop
+            // steps (opencode) are cumulative snapshots — `usageScope` tells route
+            // aggregators to keep the latest snapshot instead of summing snapshots.
+            usage: withTurnWallClock(displayUsage, Date.now() - startTime),
+            ...(options.deferSealForMidStream ? { usageScope: 'cumulative_turn' } : {}),
             model: msg.metadata.model,
             provider: msg.metadata.provider,
             ...(msg.metadata.executionAccount ? { executionAccount: msg.metadata.executionAccount } : {}),
@@ -5154,11 +5156,11 @@ async function* invokePreparedSingleCat(deps: InvocationDeps, params: Invocation
         }
 
         // Persist the whole-turn display usage (including opencode's accumulated
-        // agent_loop steps and a fallback turn duration) with the done message so a
-        // history reload keeps the same breakdown/throughput as the live view.
+        // agent_loop steps and the display-only turn wall clock) with the done
+        // message so a history reload keeps the same breakdown as the live view.
         const doneUsageSource = msg.metadata?.usage ?? displayedTurnUsage;
         const doneDisplayUsage = doneUsageSource
-          ? withDisplayDuration(doneUsageSource, Date.now() - startTime)
+          ? withTurnWallClock(doneUsageSource, Date.now() - startTime)
           : undefined;
         outputs.push({
           ...msg,

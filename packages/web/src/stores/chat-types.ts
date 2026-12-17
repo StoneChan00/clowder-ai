@@ -58,6 +58,8 @@ export interface TokenUsage {
   costEstimated?: boolean;
   durationMs?: number;
   durationApiMs?: number;
+  /** Display-only whole-turn wall clock (includes tool time), NOT provider model duration. */
+  turnWallClockMs?: number;
   numTurns?: number;
   /** F24: context window capacity (exact when provided by backend) */
   contextWindowSize?: number;
