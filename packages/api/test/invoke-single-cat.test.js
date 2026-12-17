@@ -1222,6 +1222,80 @@ describe('invokeSingleCat audit events (P1 fix)', () => {
     assert.equal(payload.usage.costUsd, 0.03);
   });
 
+  it('accumulates opencode agent_loop step usage and marks it cumulative_turn for the footer', async () => {
+    const multiStep = {
+      async *invoke() {
+        yield { type: 'text', catId: 'opus', content: 'working', timestamp: Date.now() };
+        yield {
+          type: 'agent_loop',
+          catId: 'opus',
+          timestamp: Date.now(),
+          metadata: {
+            provider: 'opencode',
+            model: 'deepseek',
+            usage: { inputTokens: 400, outputTokens: 20, cacheReadTokens: 300 },
+          },
+        };
+        yield {
+          type: 'agent_loop',
+          catId: 'opus',
+          timestamp: Date.now(),
+          metadata: {
+            provider: 'opencode',
+            model: 'deepseek',
+            usage: { inputTokens: 600, outputTokens: 30, cacheReadTokens: 500 },
+          },
+        };
+        yield { type: 'text', catId: 'opus', content: 'answer', timestamp: Date.now() };
+        yield {
+          type: 'done',
+          catId: 'opus',
+          timestamp: Date.now(),
+          metadata: { provider: 'opencode', model: 'deepseek' },
+        };
+      },
+    };
+
+    const msgs = await collect(
+      invokeSingleCat(makeDeps(), {
+        catId: 'opus',
+        service: multiStep,
+        prompt: 'test',
+        userId: 'user1',
+        threadId: 'thread-usage-multi-step',
+        isLastCat: true,
+      }),
+    );
+
+    const usagePayloads = msgs
+      .filter((m) => m.type === 'system_info')
+      .flatMap((m) => {
+        try {
+          const parsed = JSON.parse(m.content);
+          return parsed.type === 'invocation_usage' ? [parsed] : [];
+        } catch {
+          return [];
+        }
+      });
+    assert.equal(usagePayloads.length, 2, 'one invocation_usage per opencode step');
+    for (const payload of usagePayloads) {
+      assert.equal(payload.usageScope, 'cumulative_turn', 'mid-stream snapshots are marked cumulative');
+    }
+    assert.equal(usagePayloads[1].usage.inputTokens, 1000);
+    assert.equal(usagePayloads[1].usage.outputTokens, 50);
+    assert.equal(usagePayloads[1].usage.cacheReadTokens, 800);
+    assert.equal(usagePayloads[1].usage.totalTokens, 1050, 'totalTokens re-derived from accumulated input+output');
+    assert.equal(typeof usagePayloads[1].usage.turnWallClockMs, 'number', 'display-only wall clock');
+    assert.equal(usagePayloads[1].usage.durationMs, undefined, 'provider durationMs is not polluted');
+
+    const doneMsg = msgs.find((m) => m.type === 'done');
+    assert.equal(doneMsg?.metadata?.usage?.inputTokens, 1000);
+    assert.equal(doneMsg?.metadata?.usage?.outputTokens, 50);
+    assert.equal(doneMsg?.metadata?.usage?.totalTokens, 1050);
+    assert.equal(typeof doneMsg?.metadata?.usage?.turnWallClockMs, 'number');
+    assert.equal(doneMsg?.metadata?.usage?.durationMs, undefined);
+  });
+
   it('F319 Phase E.1: invocation_usage carries the observed served facts so live bubbles see them without a reload', async () => {
     const servedService = {
       async *invoke() {

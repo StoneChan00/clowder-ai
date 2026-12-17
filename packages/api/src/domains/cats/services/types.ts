@@ -46,6 +46,9 @@ export interface TokenUsage {
   costEstimated?: boolean;
   durationMs?: number; // Claude: total duration
   durationApiMs?: number; // Claude: pure API duration
+  /** Display-only whole-turn wall clock (includes CLI startup/tool time), NOT provider model duration.
+   *  Never merged into durationMs: existing reply-record/consumers read durationMs as provider duration. */
+  turnWallClockMs?: number;
   numTurns?: number; // Claude: number of turns
   contextWindowSize?: number; // F24: context window capacity (Claude: exact, others: fallback)
   /** F24-fix: Last API turn's total input tokens (= actual context fill).
@@ -101,7 +104,13 @@ export function mergeTokenUsage(existing: TokenUsage | undefined, incoming: Toke
     }
   }
   // Non-aggregating contextual fields should keep the most recent snapshot.
-  const latestKeys = ['contextWindowSize', 'lastTurnInputTokens', 'contextUsedTokens', 'contextResetsAtMs'] as const;
+  const latestKeys = [
+    'turnWallClockMs',
+    'contextWindowSize',
+    'lastTurnInputTokens',
+    'contextUsedTokens',
+    'contextResetsAtMs',
+  ] as const;
   for (const key of latestKeys) {
     const val = incoming[key];
     if (val != null) {

@@ -643,6 +643,7 @@ import type {
   ProviderContinuityPreflight,
   ProviderRequestGenerationCommitV1,
   RouteTopology,
+  TokenUsage,
 } from '../../types.js';
 import { hasL0CompilerSeam } from '../../types.js';
 import type { InvocationRegistry } from '../invocation/InvocationRegistry.js';
@@ -652,6 +653,7 @@ import {
   completeCapsuleForSeal,
   type RouteStateContinuityCapsule,
 } from './CollaborationContinuityCapsule.js';
+import { accumulateTurnDisplayUsage, withTurnWallClock } from './display-usage.js';
 import type { ResumeFailureKind } from './invoke-helpers.js';
 import {
   classifyResumeFailure,
@@ -4021,6 +4023,10 @@ async function* invokePreparedSingleCat(deps: InvocationDeps, params: Invocation
       }
     };
 
+    // Whole-turn usage shown under the message footer: opencode emits per-step
+    // usage on agent_loop; accumulate it so "本轮用量"/throughput describe the turn.
+    let displayedTurnUsage: TokenUsage | undefined;
+
     const processMessage = async (msg: AgentMessage): Promise<AgentMessage[]> => {
       msg = redactClaudeLaunchToken(msg, resolvedAccount?.claude ? accountEnv?.CLAUDE_CODE_OAUTH_TOKEN : undefined);
       if (executionAccount && msg.metadata)
@@ -4056,6 +4062,11 @@ async function* invokePreparedSingleCat(deps: InvocationDeps, params: Invocation
         options: { deferSealForMidStream?: boolean } = {},
       ): Promise<void> => {
         if (!msg.metadata?.usage) return;
+        let displayUsage: TokenUsage = msg.metadata.usage;
+        if (options.deferSealForMidStream) {
+          displayedTurnUsage = accumulateTurnDisplayUsage(displayedTurnUsage, displayUsage);
+          displayUsage = displayedTurnUsage;
+        }
         // F152: Record OTel token usage + LLM call duration
         const modelBucket = normalizeModel(msg.metadata.model ?? '');
         const providerSystem = provider ?? 'unknown';
@@ -4105,7 +4116,11 @@ async function* invokePreparedSingleCat(deps: InvocationDeps, params: Invocation
           content: JSON.stringify({
             type: 'invocation_usage',
             catId,
-            usage: msg.metadata.usage,
+            // Whole-turn display usage for the message footer. Mid-stream agent_loop
+            // steps (opencode) are cumulative snapshots — `usageScope` tells route
+            // aggregators to keep the latest snapshot instead of summing snapshots.
+            usage: withTurnWallClock(displayUsage, Date.now() - startTime),
+            ...(options.deferSealForMidStream ? { usageScope: 'cumulative_turn' } : {}),
             model: msg.metadata.model,
             provider: msg.metadata.provider,
             ...(msg.metadata.executionAccount ? { executionAccount: msg.metadata.executionAccount } : {}),
@@ -5140,7 +5155,18 @@ async function* invokePreparedSingleCat(deps: InvocationDeps, params: Invocation
           }
         }
 
-        outputs.push({ ...msg, isFinal: isLastCat });
+        // Persist the whole-turn display usage (including opencode's accumulated
+        // agent_loop steps and the display-only turn wall clock) with the done
+        // message so a history reload keeps the same breakdown as the live view.
+        const doneUsageSource = msg.metadata?.usage ?? displayedTurnUsage;
+        const doneDisplayUsage = doneUsageSource
+          ? withTurnWallClock(doneUsageSource, Date.now() - startTime)
+          : undefined;
+        outputs.push({
+          ...msg,
+          ...(msg.metadata && doneDisplayUsage ? { metadata: { ...msg.metadata, usage: doneDisplayUsage } } : {}),
+          isFinal: isLastCat,
+        });
       } else {
         // F153 Phase I: agent_loop is telemetry-only — record marker, never push to outputs
         // (no user-visible signal, no transcript write, no downstream forwarding).
