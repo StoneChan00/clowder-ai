@@ -102,6 +102,7 @@ function setPath(root: Record<string, unknown>, path: string, value: unknown): v
   target[segments[segments.length - 1]] = value;
 }
 const SENSITIVE_FIELDS = [
+  'model',
   'model_provider',
   'model_providers',
   'forced_login_method',

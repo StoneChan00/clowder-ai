@@ -2144,15 +2144,16 @@ export class CodexAgentService implements AgentService {
       if (accountLaunch.managed || (accountLaunch.accountRef === 'codex' && accountLaunch.authMode === 'oauth'))
         assertCodexSharedStateRoots(accountLaunch.accountOwnerRoot, { launch: accountLaunch });
       // Native codex members have no catalog defaultModel and the request omits
-      // `model`; the CLI then reads its own config. Mirror that configured model
-      // into metadata so the footer shows the real model instead of "unknown".
-      if (!metadata.model) {
-        metadata.model =
-          resolveCodexConfiguredModel(
-            accountLaunch.credentialHome,
-            options?.workingDirectory ?? process.cwd(),
-            carrierMode === 'app_server' ? appServerArgs : args,
-          ) ?? '';
+      // `model`; the CLI then reads its own effective config. Mirror that
+      // configured model into a display-only field (not `model`, which feeds
+      // cost estimation) so the footer shows the real model instead of "unknown".
+      if (!metadata.model && !metadata.resolvedModel) {
+        const configuredModel = resolveCodexConfiguredModel(
+          accountLaunch.credentialHome,
+          options?.workingDirectory ?? process.cwd(),
+          carrierMode === 'app_server' ? appServerArgs : args,
+        );
+        if (configuredModel) metadata.resolvedModel = configuredModel;
       }
       if (!native) {
         const managedArgs = codexManagedLaunchArgs(accountLaunch, userConfigArgs);
@@ -3126,6 +3127,7 @@ export class CodexAgentService implements AgentService {
       // Use the served model when observed (F319) — the requested slug is what we
       // asked for, not necessarily what ran — else metadata.model (= effectiveModel)
       // rather than getCatModel() which misses per-invocation overrides (review P1-2).
+      // Display-only metadata.resolvedModel deliberately never participates here.
       const pricedModel = metadata.servedModel ?? metadata.model;
       if (metadata.usage && metadata.usage.costUsd == null && pricedModel) {
         const inputTokens = metadata.usage.inputTokens ?? metadata.usage.lastTurnInputTokens ?? 0;

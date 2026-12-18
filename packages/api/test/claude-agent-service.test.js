@@ -1982,6 +1982,46 @@ test('native Anthropic model keeps --effort value adjacent when --model is inser
   assert.equal(args[modelIdx + 1], 'claude-opus-4-6');
 });
 
+test('native Claude runtime-reported init model fills display-only resolvedModel, never requested model', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const service = createClaudeAgentService({ spawnFn, model: '' });
+
+  const promise = collect(
+    service.invoke('hello', {
+      // Account/env overrides belong to the child launch env; they must not be
+      // used as a second model-resolution source for metadata.
+      accountEnv: { ANTHROPIC_MODEL: 'account-model' },
+      callbackEnv: { ANTHROPIC_MODEL: 'callback-model' },
+    }),
+  );
+  await emitClaudeEvents(proc, [
+    { type: 'system', subtype: 'init', session_id: 'sess-runtime-model', model: 'deepseek-flash' },
+    { type: 'result', subtype: 'success' },
+  ]);
+  const messages = await promise;
+
+  const done = messages.find((m) => m.type === 'done');
+  assert.equal(done?.metadata?.resolvedModel, 'deepseek-flash');
+  assert.equal(done?.metadata?.model, '', 'requested model stays empty; resolvedModel is display-only');
+});
+
+test('native Claude result modelUsage keys fill resolvedModel when init reports no model', async () => {
+  const proc = createMockProcess();
+  const spawnFn = createMockSpawnFn(proc);
+  const service = createClaudeAgentService({ spawnFn, model: '' });
+
+  const promise = collect(service.invoke('hello'));
+  await emitClaudeEvents(proc, [
+    { type: 'system', subtype: 'init', session_id: 'sess-model-usage' },
+    { type: 'result', subtype: 'success', modelUsage: { 'deepseek-flash': { contextWindow: 128000 } } },
+  ]);
+  const messages = await promise;
+
+  const done = messages.find((m) => m.type === 'done');
+  assert.equal(done?.metadata?.resolvedModel, 'deepseek-flash');
+});
+
 test('F262 applies a compatible thread reasoning effort override to Claude argv', async () => {
   const proc = createMockProcess();
   const spawnFn = createMockSpawnFn(proc);

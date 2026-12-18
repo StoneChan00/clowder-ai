@@ -55,17 +55,18 @@ function RerouteWarningIcon() {
 }
 
 function ModelLabel({ metadata }: MetadataBadgeProps) {
-  const requested = metadata.model || 'unknown';
+  const requestedModelValue = (metadata.model || metadata.resolvedModel || '').trim();
+  const requested = requestedModelValue || 'unknown';
   const provider = metadata.provider || 'unknown';
   const served = metadata.servedModel?.trim();
   if (!served) {
     return (
-      <span>
+      <span data-resolved-model={!metadata.model && metadata.resolvedModel ? metadata.resolvedModel : undefined}>
         {requested} · {provider}
       </span>
     );
   }
-  const requestedModel = metadata.model?.trim();
+  const requestedModel = requestedModelValue;
   const turnState = turnStateFact(metadata.upstreamTurnStateLength);
   const turnStateSpan = (
     <span className="whitespace-nowrap text-cafe-muted" data-turn-state={turnState.attr}>
@@ -140,7 +141,10 @@ export function MessageUsageDetails({
   const rows: [string, string][] = [];
   if (summary.totalTokens != null)
     rows.push([summary.cumulative ? '跨轮累计' : '本轮用量', `${formatExactTokens(summary.totalTokens)} tok`]);
-  rows.push(['提供方 / 模型', `${metadata.provider || 'unknown'} / ${metadata.model || 'unknown'}`]);
+  rows.push([
+    '提供方 / 模型',
+    `${metadata.provider || 'unknown'} / ${metadata.model || metadata.resolvedModel || 'unknown'}`,
+  ]);
   if (summary.cacheHitPercent != null) rows.push(['缓存命中', formatCacheHitPercent(summary.cacheHitPercent)]);
   if (summary.uncachedInputTokens != null)
     rows.push(['未缓存输入', `${formatExactTokens(summary.uncachedInputTokens)} tok`]);

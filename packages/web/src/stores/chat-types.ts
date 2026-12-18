@@ -77,6 +77,8 @@ export interface ChatMessageMetadata {
   executionAccount?: import('@cat-cafe/shared').ExecutionAccountSnapshot;
   provider: string;
   model: string;
+  /** Display-only model fallback (runtime-reported / config) shown when `model` is empty. */
+  resolvedModel?: string;
   sessionId?: string;
   /** F319: model the upstream actually answered with; absent = not observed. */
   servedModel?: string;

@@ -62,14 +62,14 @@ function hasReplyRecord(input: {
   rowCount: number;
   thinking?: string;
   workingText?: string;
-  metadata: boolean;
+  startupRecovery?: boolean;
   recall?: ReplyRecallProjection;
 }): boolean {
   return Boolean(
     input.rowCount > 0 ||
       input.thinking ||
       input.workingText ||
-      input.metadata ||
+      input.startupRecovery ||
       input.recall?.events.length ||
       input.recall?.status === 'unavailable',
   );
@@ -103,7 +103,7 @@ export function ReplyLayers({
     rowCount: record.rows.length + (nativeOutput?.processCount ?? 0) + subexecutions.total,
     thinking: message.thinking,
     workingText,
-    metadata: Boolean(message.metadata) || (message.extra?.startupRecovery?.attempt ?? 0) > 1,
+    startupRecovery: (message.extra?.startupRecovery?.attempt ?? 0) > 1,
     recall: terminalRecall,
   });
 
@@ -187,7 +187,6 @@ export function ReplyLayers({
           active={recordActive}
           thinking={message.thinking}
           workingText={workingText}
-          metadata={message.metadata}
           recall={terminalRecall}
           nativeOutput={nativeOutput}
           subexecutions={subexecutions}

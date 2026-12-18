@@ -52,7 +52,12 @@ import { extractTrustedImagePaths } from '../providers/image-paths.js';
 import { findGitBashPath } from './claude-agent-win.js';
 import { composeManagedSettingsDocument } from './claude-compaction-launch-plan.js';
 import { resolveClaudeMcpConfig } from './claude-mcp-config.js';
-import { extractClaudeUsage, isResultErrorEvent, transformClaudeEvent } from './claude-ndjson-parser.js';
+import {
+  extractClaudeRuntimeModel,
+  extractClaudeUsage,
+  isResultErrorEvent,
+  transformClaudeEvent,
+} from './claude-ndjson-parser.js';
 import { withClaudeSecretHooks } from './claude-secret-hook-settings.js';
 import { compileL0ViaSubprocess } from './l0-compiler.js';
 import {
@@ -60,7 +65,6 @@ import {
   resolveMcpSchemaDeliveryDiscoverySurface,
   resolveMcpSchemaDeliveryForProviderLaunch,
 } from './mcp-schema-delivery-capability.js';
-import { resolveClaudeConfiguredModel } from './native-configured-model.js';
 import { writeInvocationMcpConfigFile } from './session-credential-file.js';
 
 const log = createModuleLogger('claude-agent');
@@ -532,12 +536,7 @@ export class ClaudeAgentService implements AgentService {
       }
     }
 
-    const metadata: MessageMetadata = {
-      provider: 'anthropic',
-      // Native claude members have no catalog defaultModel and omit --model; the
-      // CLI uses its own settings/env. Mirror that model into metadata for display.
-      model: effectiveModel || resolveClaudeConfiguredModel(options?.callbackEnv) || '',
-    };
+    const metadata: MessageMetadata = { provider: 'anthropic', model: effectiveModel };
     const streamState = {
       partialTextMessageIds: new Set<string>(),
       currentMessageId: undefined as string | undefined,
@@ -908,6 +907,12 @@ export class ClaudeAgentService implements AgentService {
 
         // F8: Capture usage from result/success events before transform drops them
         const rawEvt = event as Record<string, unknown>;
+        // Native claude members omit --model; use the model the CLI reports at
+        // runtime as a display-only fallback (never overrides a requested model).
+        if (!metadata.model && !metadata.resolvedModel) {
+          const runtimeModel = extractClaudeRuntimeModel(rawEvt);
+          if (runtimeModel) metadata.resolvedModel = runtimeModel;
+        }
         if (rawEvt.type === 'result' && rawEvt.subtype === 'success') {
           metadata.usage = extractClaudeUsage(rawEvt);
           // F24-fix: Attach per-turn input from last message_start for context health

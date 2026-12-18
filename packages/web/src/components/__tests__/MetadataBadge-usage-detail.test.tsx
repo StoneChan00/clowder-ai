@@ -149,4 +149,35 @@ describe('MetadataBadge usage throughput', () => {
     act(() => root.unmount());
     container.remove();
   });
+
+  it('shows the runtime/config resolvedModel when the requested model is empty', () => {
+    const html = renderToStaticMarkup(
+      <MetadataBadge metadata={{ model: '', resolvedModel: 'deepseek-flash', provider: 'openai' }} />,
+    );
+    expect(html).toContain('deepseek-flash · openai');
+    expect(html).not.toContain('unknown');
+    expect(html).toContain('data-resolved-model="deepseek-flash"');
+
+    const detailsHtml = renderToStaticMarkup(
+      <MessageUsageDetails
+        metadata={{
+          model: '',
+          resolvedModel: 'deepseek-flash',
+          provider: 'openai',
+          usage: { outputTokens: 10 },
+        }}
+        summary={summarizeMessageUsage({ outputTokens: 10 })!}
+      />,
+    );
+    expect(detailsHtml).toContain('openai / deepseek-flash');
+    expect(detailsHtml).not.toContain('unknown');
+  });
+
+  it('keeps the requested model primary when it is present', () => {
+    const html = renderToStaticMarkup(
+      <MetadataBadge metadata={{ model: 'gpt-5.6-sol', resolvedModel: 'deepseek-flash', provider: 'openai' }} />,
+    );
+    expect(html).toContain('gpt-5.6-sol · openai');
+    expect(html).not.toContain('deepseek-flash');
+  });
 });

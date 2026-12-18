@@ -1,51 +1,72 @@
 /**
- * Native (members without a catalog defaultModel) model display fallback:
- * the footer should show the model the CLI itself will use instead of "unknown".
+ * Codex display model fallback resolved through the repository's real
+ * launch-config projection (home config, profiles, trusted project config,
+ * `--config` CLI layers) — display-only, never used for pricing.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
-const { resolveCodexConfiguredModel, resolveClaudeConfiguredModel } = await import(
+const { resolveCodexConfiguredModel } = await import(
   '../dist/domains/cats/services/agents/providers/native-configured-model.js'
 );
 
-describe('native configured model fallback', () => {
-  it('resolves the codex config.toml model and honors --config overrides', () => {
-    const home = mkdtempSync(join(tmpdir(), 'codex-model-'));
+function fixture(trust) {
+  const root = mkdtempSync(join(tmpdir(), 'codex-model-'));
+  const home = join(root, 'home');
+  const cwd = join(root, 'repo');
+  mkdirSync(home, { recursive: true });
+  mkdirSync(join(cwd, '.git'), { recursive: true });
+  mkdirSync(join(cwd, '.codex'), { recursive: true });
+  writeFileSync(
+    join(home, 'config.toml'),
+    `model = "user-model"\n[projects.${JSON.stringify(cwd)}]\ntrust_level = "${trust}"\n`,
+  );
+  writeFileSync(join(cwd, '.codex', 'config.toml'), 'model = "project-model"\n');
+  return { root, home, cwd };
+}
+
+describe('resolveCodexConfiguredModel', () => {
+  it('reads the trusted project .codex/config.toml model (native precedence)', () => {
+    const f = fixture('trusted');
     try {
-      writeFileSync(join(home, 'config.toml'), 'model = "deepseek-flash"\nmodel_provider = "deepseek"\n');
-      assert.equal(resolveCodexConfiguredModel(home, home), 'deepseek-flash');
-      assert.equal(resolveCodexConfiguredModel(home, home, ['--config', 'model="override"']), 'override');
+      assert.equal(resolveCodexConfiguredModel(f.home, f.cwd), 'project-model');
     } finally {
-      rmSync(home, { recursive: true, force: true });
+      rmSync(f.root, { recursive: true, force: true });
     }
   });
 
-  it('returns undefined when the codex config declares no model', () => {
+  it('ignores an untrusted project config and falls back to the user config', () => {
+    const f = fixture('untrusted');
+    try {
+      assert.equal(resolveCodexConfiguredModel(f.home, f.cwd), 'user-model');
+    } finally {
+      rmSync(f.root, { recursive: true, force: true });
+    }
+  });
+
+  it('honors --config model overrides and legacy profile models', () => {
+    const f = fixture('untrusted');
+    try {
+      assert.equal(resolveCodexConfiguredModel(f.home, f.cwd, ['--config', 'model="cli-model"']), 'cli-model');
+      writeFileSync(
+        join(f.home, 'config.toml'),
+        `profile = "work"\n[profiles.work]\nmodel = "profile-model"\n[projects.${JSON.stringify(f.cwd)}]\ntrust_level = "untrusted"\n`,
+      );
+      assert.equal(resolveCodexConfiguredModel(f.home, f.cwd), 'profile-model');
+    } finally {
+      rmSync(f.root, { recursive: true, force: true });
+    }
+  });
+
+  it('returns undefined when no model is configured', () => {
     const home = mkdtempSync(join(tmpdir(), 'codex-model-none-'));
     try {
       assert.equal(resolveCodexConfiguredModel(home, home), undefined);
     } finally {
       rmSync(home, { recursive: true, force: true });
-    }
-  });
-
-  it('resolves the claude env override first, then settings.json model / env', () => {
-    assert.equal(resolveClaudeConfiguredModel({ ANTHROPIC_MODEL: 'env-model' }, '/nonexistent'), 'env-model');
-    const dir = mkdtempSync(join(tmpdir(), 'claude-settings-'));
-    try {
-      writeFileSync(
-        join(dir, 'settings.json'),
-        JSON.stringify({ model: 'deepseek-flash', env: { ANTHROPIC_MODEL: 'env-from-settings' } }),
-      );
-      assert.equal(resolveClaudeConfiguredModel(undefined, dir), 'deepseek-flash');
-      writeFileSync(join(dir, 'settings.json'), JSON.stringify({ env: { ANTHROPIC_MODEL: 'env-from-settings' } }));
-      assert.equal(resolveClaudeConfiguredModel(undefined, dir), 'env-from-settings');
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

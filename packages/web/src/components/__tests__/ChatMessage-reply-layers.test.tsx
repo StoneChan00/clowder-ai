@@ -212,18 +212,19 @@ describe('F322 B §1.16 — a cat reply in three layers (new shell only)', () =>
       expect(q('reply-record-recall')?.textContent).not.toContain('0');
     });
 
-    it('opening the record lists the tool calls and ends with the model and usage line; the toggle says what it does', () => {
+    it('opening the record lists the tool calls; the metadata footer stays unique under the reply', () => {
       render(streamReply());
 
+      expect(harness.container.querySelectorAll('[data-testid="message-metadata"]')).toHaveLength(1);
       expect(q('reply-record-toggle')?.getAttribute('aria-expanded')).toBe('false');
       click('reply-record-toggle');
 
       expect(q('reply-record-toggle')?.getAttribute('aria-expanded')).toBe('true');
       expect(q('reply-record-tool-t1')?.textContent).toContain('Bash pnpm test');
       expect(q('reply-record-tool-t2')?.textContent).toContain('Edit /app/login.tsx');
-      expect(q('reply-record')?.querySelector('[data-testid="message-metadata"]')?.textContent).toContain(
-        'claude-opus',
-      );
+      expect(harness.container.querySelectorAll('[data-testid="message-metadata"]')).toHaveLength(1);
+      expect(q('reply-record')?.querySelector('[data-testid="message-metadata"]')).toBeNull();
+      expect(q('message-metadata')?.textContent).toContain('claude-opus');
       expect(q('reply-record')?.getAttribute('data-context-quote-source')).toBe('cli_output');
       click('reply-record-toggle');
       expect(q('reply-record')).toBeNull();
@@ -305,7 +306,9 @@ describe('F322 B §1.16 — a cat reply in three layers (new shell only)', () =>
         expect(q('reply-reroute')?.getAttribute('data-tone')).toBe('warning');
         expect(q('reply-record')).toBeNull();
         click('reply-record-toggle');
-        expect(q('reply-record')?.querySelector('[data-served-reroute="true"]')).not.toBeNull();
+        // The reroute warning lives in the reply footer (outside the process record).
+        expect(q('message-metadata')?.querySelector('[data-served-reroute="true"]')).not.toBeNull();
+        expect(q('reply-record')?.querySelector('[data-served-reroute="true"]')).toBeNull();
       });
 
       it('same model (any case), or no observation, says nothing', () => {

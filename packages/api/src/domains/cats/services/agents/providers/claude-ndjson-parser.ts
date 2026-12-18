@@ -349,6 +349,30 @@ export function isResultErrorEvent(event: unknown): boolean {
   return e.type === 'result' && (e.is_error === true || e.subtype !== 'success');
 }
 
+/**
+ * Model the CLI reports at runtime: `system/init` carries the session model,
+ * and `result.modelUsage` is keyed by the model(s) actually used. Display-only
+ * fallback for members without a requested model.
+ */
+export function extractClaudeRuntimeModel(event: unknown): string | undefined {
+  if (typeof event !== 'object' || event === null) return undefined;
+  const e = event as Record<string, unknown>;
+  if (e.type === 'system' && e.subtype === 'init') {
+    const model = typeof e.model === 'string' ? e.model.trim() : '';
+    return model && model !== '<synthetic>' ? model : undefined;
+  }
+  if (e.type === 'result') {
+    const modelUsage = e.modelUsage ?? e.model_usage;
+    if (modelUsage && typeof modelUsage === 'object' && !Array.isArray(modelUsage)) {
+      for (const key of Object.keys(modelUsage)) {
+        const model = key.trim();
+        if (model && model !== '<synthetic>') return model;
+      }
+    }
+  }
+  return undefined;
+}
+
 /** F8: Extract token usage from Claude result/success event.
  *  Normalises inputTokens to total input (new + cache_read + cache_creation)
  *  so that the semantics match Codex/OpenAI where inputTokens = total. */

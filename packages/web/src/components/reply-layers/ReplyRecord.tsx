@@ -7,10 +7,8 @@ import {
 } from '@cat-cafe/shared';
 import { useState } from 'react';
 import { countRecallEvents } from '@/hooks/recall-feed-model';
-import type { ChatMessageMetadata } from '@/stores/chat-types';
 import { usePublishLayoutAfterDisclosure } from '../cli-output/CliOutputBlock';
 import { codexStartupCopy } from '../codex-startup.shell-copy';
-import { MetadataBadge } from '../MetadataBadge';
 import { useShellCopy } from '../shell/shell-copy';
 import { NativeReplyText } from './NativeReplyText';
 import { ReplySubexecutions } from './ReplySubexecutions';
@@ -201,7 +199,6 @@ export interface ReplyRecordProps {
   thinking?: string;
   /** The stream's working text of a merged reply (its spoken part is the body above); shown as plain text. */
   workingText?: string;
-  metadata?: ChatMessageMetadata;
   recall?: ReplyRecallProjection;
   nativeOutput?: ReplyOutputProjection;
   subexecutions?: ReplySubexecutionRecord;
@@ -232,7 +229,6 @@ export function ReplyRecord({
   active,
   thinking,
   workingText,
-  metadata,
   recall,
   nativeOutput,
   subexecutions,
@@ -292,11 +288,6 @@ export function ReplyRecord({
       ) : (
         tools
       )}
-      {metadata ? (
-        <div data-testid="reply-record-meta" className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-          <MetadataBadge metadata={metadata} />
-        </div>
-      ) : null}
     </div>
   );
 }
