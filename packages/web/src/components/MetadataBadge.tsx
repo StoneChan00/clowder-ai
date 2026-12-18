@@ -55,18 +55,20 @@ function RerouteWarningIcon() {
 }
 
 function ModelLabel({ metadata }: MetadataBadgeProps) {
-  const requestedModelValue = (metadata.model || metadata.resolvedModel || '').trim();
-  const requested = requestedModelValue || 'unknown';
+  // Only the requested model may be compared with the upstream's served model;
+  // resolvedModel is a display-only fallback and never a comparison baseline.
+  const requestedModel = metadata.model?.trim() ?? '';
+  const displayModel = requestedModel || metadata.resolvedModel?.trim() || 'unknown';
+  const resolvedAttr = !requestedModel && metadata.resolvedModel ? metadata.resolvedModel : undefined;
   const provider = metadata.provider || 'unknown';
   const served = metadata.servedModel?.trim();
   if (!served) {
     return (
-      <span data-resolved-model={!metadata.model && metadata.resolvedModel ? metadata.resolvedModel : undefined}>
-        {requested} · {provider}
+      <span data-resolved-model={resolvedAttr}>
+        {displayModel} · {provider}
       </span>
     );
   }
-  const requestedModel = requestedModelValue;
   const turnState = turnStateFact(metadata.upstreamTurnStateLength);
   const turnStateSpan = (
     <span className="whitespace-nowrap text-cafe-muted" data-turn-state={turnState.attr}>
@@ -79,9 +81,10 @@ function ModelLabel({ metadata }: MetadataBadgeProps) {
     return (
       <span
         data-served-model={served}
+        data-resolved-model={resolvedAttr}
         title={`上游自述 ${served}（response.model，非权重验证）· 请求模型未知 · ${turnState.text}`}
       >
-        unknown · {provider}
+        {displayModel} · {provider}
         {turnStateSpan}
       </span>
     );
@@ -94,7 +97,7 @@ function ModelLabel({ metadata }: MetadataBadgeProps) {
         data-served-consistent="true"
         title={`上游自述一致（response.model，非权重验证）· ${turnState.text}`}
       >
-        {requested} · {provider}
+        {requestedModel} · {provider}
         <span className="ml-0.5 text-conn-emerald-text/80">✓</span>
         {turnStateSpan}
       </span>
@@ -107,7 +110,7 @@ function ModelLabel({ metadata }: MetadataBadgeProps) {
       data-served-model={served}
       title={`${responseRef}自述的模型与请求不同（response.model，非权重验证）· ${turnState.text}`}
     >
-      {requested} → {served}（上游应答）
+      {requestedModel} → {served}（上游应答）
       {/* F319 Phase F: the reroute warning lives on the reply it describes (persisted metadata,
           survives reload) instead of a detached live-only info banner. */}
       <span

@@ -180,4 +180,20 @@ describe('MetadataBadge usage throughput', () => {
     expect(html).toContain('gpt-5.6-sol · openai');
     expect(html).not.toContain('deepseek-flash');
   });
+
+  it('never compares display-only resolvedModel against servedModel (same or different)', () => {
+    for (const servedModel of ['deepseek-flash', 'other-model']) {
+      const html = renderToStaticMarkup(
+        <MetadataBadge metadata={{ model: '', resolvedModel: 'deepseek-flash', servedModel, provider: 'openai' }} />,
+      );
+      expect(html).not.toContain('data-served-consistent');
+      expect(html).not.toContain('data-served-reroute');
+      expect(html).not.toContain('上游换模');
+      expect(html).not.toContain('✓');
+      expect(html).not.toContain('→');
+      expect(html).toContain('deepseek-flash · openai');
+      expect(html).toContain('data-resolved-model="deepseek-flash"');
+      expect(html).toContain('请求模型未知');
+    }
+  });
 });
