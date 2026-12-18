@@ -139,7 +139,8 @@ describe('F322 B §1.16 — a cat reply in three layers (new shell only)', () =>
       expect(line?.textContent).toContain('轨迹');
       expect(q('reply-status')).toBeNull();
       expect(q('reply-record')).toBeNull();
-      expect(q('message-metadata')).toBeNull();
+      // The compact metadata/usage footer sits under the final reply even when the record is closed.
+      expect(q('message-metadata')?.textContent).toContain('claude-opus');
     });
 
     it('S4 shows the completed turn recall total from the same recall tool events, never while it is running', () => {

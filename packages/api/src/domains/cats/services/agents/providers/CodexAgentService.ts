@@ -24,6 +24,7 @@ import {
   withoutCodexMcpAssignments,
 } from './codex-config-overrides.js';
 import { CODEX_DESKTOP_ISOLATION_ARGS, CODEX_RESTRICTED_APPS_ARGS } from './codex-desktop-isolation.js';
+import { resolveCodexConfiguredModel } from './native-configured-model.js';
 
 export { codexConfigObjectFromArgs } from './codex-config-overrides.js';
 
@@ -2142,6 +2143,17 @@ export class CodexAgentService implements AgentService {
         );
       if (accountLaunch.managed || (accountLaunch.accountRef === 'codex' && accountLaunch.authMode === 'oauth'))
         assertCodexSharedStateRoots(accountLaunch.accountOwnerRoot, { launch: accountLaunch });
+      // Native codex members have no catalog defaultModel and the request omits
+      // `model`; the CLI then reads its own config. Mirror that configured model
+      // into metadata so the footer shows the real model instead of "unknown".
+      if (!metadata.model) {
+        metadata.model =
+          resolveCodexConfiguredModel(
+            accountLaunch.credentialHome,
+            options?.workingDirectory ?? process.cwd(),
+            carrierMode === 'app_server' ? appServerArgs : args,
+          ) ?? '';
+      }
       if (!native) {
         const managedArgs = codexManagedLaunchArgs(accountLaunch, userConfigArgs);
         const promptSeparator = args.indexOf('--');

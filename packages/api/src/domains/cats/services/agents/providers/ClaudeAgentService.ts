@@ -60,6 +60,7 @@ import {
   resolveMcpSchemaDeliveryDiscoverySurface,
   resolveMcpSchemaDeliveryForProviderLaunch,
 } from './mcp-schema-delivery-capability.js';
+import { resolveClaudeConfiguredModel } from './native-configured-model.js';
 import { writeInvocationMcpConfigFile } from './session-credential-file.js';
 
 const log = createModuleLogger('claude-agent');
@@ -531,7 +532,12 @@ export class ClaudeAgentService implements AgentService {
       }
     }
 
-    const metadata: MessageMetadata = { provider: 'anthropic', model: effectiveModel };
+    const metadata: MessageMetadata = {
+      provider: 'anthropic',
+      // Native claude members have no catalog defaultModel and omit --model; the
+      // CLI uses its own settings/env. Mirror that model into metadata for display.
+      model: effectiveModel || resolveClaudeConfiguredModel(options?.callbackEnv) || '',
+    };
     const streamState = {
       partialTextMessageIds: new Set<string>(),
       currentMessageId: undefined as string | undefined,

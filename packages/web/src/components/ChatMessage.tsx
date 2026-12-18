@@ -1122,9 +1122,7 @@ function ChatMessageContent({
       }
       footer={
         <>
-          {!isLayeredReply && !message.isStreaming && message.metadata ? (
-            <MetadataBadge metadata={message.metadata} />
-          ) : null}
+          {!message.isStreaming && message.metadata ? <MetadataBadge metadata={message.metadata} /> : null}
           <AppendedInputReceipts response={message} timelineMessages={threadMessages} getCatById={getCatById} />
           <GenerationMessagesNotice response={message} threadId={renderThreadId} timelineMessages={threadMessages} />
           {dispatchLine}
