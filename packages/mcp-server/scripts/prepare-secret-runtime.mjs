@@ -90,6 +90,8 @@ for (const [file, code] of inputs) {
         compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
       }).outputText
     : code;
-  writeFileSync(target, emitted, { mode: statSync(resolve(repository, file)).mode });
+  // Windows checkouts (core.autocrlf) can hand us CRLF sources; runtime guards
+  // verify exact content hashes, so staged assets must always use LF.
+  writeFileSync(target, emitted.replace(/\r\n/g, '\n'), { mode: statSync(resolve(repository, file)).mode });
 }
 console.log(`Secret runtime: staged ${inputs.size} package-local inputs`);
