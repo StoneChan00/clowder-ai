@@ -13,7 +13,7 @@ import { defaultAcpCommandForClient, defaultAcpStartupArgsForClient, serializeCo
 import { defaultMcpSupportForClient } from './hub-cat-editor.protocols';
 import type { CatStrategyEntry, StrategyType } from './hub-strategy-types';
 
-export type ClientId = 'anthropic' | 'openai' | 'google' | 'kimi' | 'opencode' | 'antigravity' | 'catagent' | 'acp';
+export type ClientId = 'anthropic' | 'openai' | 'google' | 'kimi' | 'opencode' | 'codearts' | 'antigravity' | 'catagent' | 'acp';
 /** @deprecated Use ClientId instead. */
 export type ClientValue = ClientId;
 export type SessionChainValue = 'true' | 'false';
@@ -108,6 +108,7 @@ export const CLIENT_OPTIONS: Array<{ value: ClientId; label: string }> = [
   { value: 'google', label: 'Google / AGY Native' },
   { value: 'kimi', label: 'Kimi' },
   { value: 'opencode', label: 'OpenCode' },
+  { value: 'codearts', label: 'CodeArts（码道）' },
   { value: 'catagent', label: 'CatAgent' },
   { value: 'acp', label: 'ACP Client' },
 ];
@@ -166,7 +167,8 @@ export function usesCliCarrier(
       form.clientId === 'openai' ||
       form.clientId === 'google' ||
       form.clientId === 'kimi' ||
-      form.clientId === 'opencode')
+      form.clientId === 'opencode' ||
+      form.clientId === 'codearts')
   );
 }
 

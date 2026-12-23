@@ -27,6 +27,7 @@ function humanizeClientId(clientId: string) {
   if (clientId === 'anthropic') return 'Anthropic';
   if (clientId === 'google') return 'Gemini';
   if (clientId === 'opencode') return 'OpenCode';
+  if (clientId === 'codearts') return 'CodeArts';
   if (clientId === 'antigravity') return 'Antigravity';
   return clientId;
 }
@@ -36,6 +37,7 @@ function clientRuntimeLabel(cat: CatData, configCat?: CatConfig) {
     return /dsh|deepseek/i.test(JSON.stringify(cat.acp)) ? 'DSH' : 'ACP 工具';
   if (cat.configurationSource === 'native_tool' && cat.clientId === 'kimi') return 'Kimi';
   if (cat.configurationSource === 'native_tool' && cat.clientId === 'opencode') return 'OpenCode';
+  if (cat.configurationSource === 'native_tool' && cat.clientId === 'codearts') return 'CodeArts';
   if (cat.configurationSource === 'native_tool')
     return cat.clientId === 'openai'
       ? 'Codex'

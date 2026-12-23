@@ -262,7 +262,11 @@ export function useHubCatEditorData({ cat, draft, existingCats, open, presentati
   }, [form.clientId, form.commandArgs]);
 
   const createAccountClient: BuiltinAccountClient | undefined =
-    form.clientId === 'antigravity' ? undefined : form.clientId === 'catagent' ? 'anthropic' : form.clientId;
+    form.clientId === 'antigravity' || form.clientId === 'codearts'
+      ? undefined
+      : form.clientId === 'catagent'
+        ? 'anthropic'
+        : form.clientId;
   const hasEmptyCreatableAccounts =
     !cat &&
     form.configurationSource !== 'native_tool' &&
