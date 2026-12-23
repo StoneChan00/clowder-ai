@@ -8,7 +8,7 @@
  */
 
 import { resolve } from 'node:path';
-import { type CatId, createCatId } from '@cat-cafe/shared';
+import { type CatId, catRegistry, createCatId } from '@cat-cafe/shared';
 import { getCatModel } from '../../../../../config/cat-models.js';
 import { createModuleLogger } from '../../../../../infrastructure/logger.js';
 import { formatCliExitError } from '../../../../../utils/cli-format.js';
@@ -179,7 +179,8 @@ export class CodeArtsAgentService implements AgentService {
     let runtimeConfig: CodeArtsRuntimeConfig | undefined;
     try {
       let mcp: Record<string, unknown> | undefined;
-      if (this.mcpServerPath) {
+      const catMcpSupport = catRegistry.tryGet(this.catId as string)?.config.mcpSupport;
+      if (this.mcpServerPath && catMcpSupport !== false) {
         try {
           const resolvedMcp = buildOpenCodeMcpSync(
             this.mcpServerPath,
