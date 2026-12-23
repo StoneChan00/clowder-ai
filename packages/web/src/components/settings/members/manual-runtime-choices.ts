@@ -6,6 +6,7 @@ export const MANUAL_RUNTIME_CHOICES: RuntimeChoice[] = [
   ['google', 'AGY Native'],
   ['kimi', 'Kimi'],
   ['opencode', 'OpenCode'],
+  ['codearts', 'CodeArts 码道'],
   ['catagent', 'Cat Agent'],
   ['acp', '自定义 ACP'],
 ].map(([clientId, label]) => ({

@@ -192,6 +192,7 @@ import {
   AgentRouter,
   AuditEventTypes,
   ClaudeSdkAgentService,
+  CodeArtsAgentService,
   CodexAgentService,
   createDraftStore,
   createInvocationRecordStore,
@@ -2202,6 +2203,9 @@ async function main(): Promise<void> {
                       return;
                     case 'opencode':
                       service = new OpenCodeAgentService({ catId });
+                      break;
+                    case 'codearts':
+                      service = new CodeArtsAgentService({ catId });
                       break;
                     case 'catagent': {
                       const { CatAgentService } = await import(

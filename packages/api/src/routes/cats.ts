@@ -113,7 +113,17 @@ const cliSchema = z.object({
 });
 const catCarrierSchema = z.enum(CAT_CARRIERS);
 
-const clientSchema = z.enum(['anthropic', 'openai', 'google', 'kimi', 'antigravity', 'opencode', 'catagent', 'acp']);
+const clientSchema = z.enum([
+  'anthropic',
+  'openai',
+  'google',
+  'kimi',
+  'antigravity',
+  'opencode',
+  'codearts',
+  'catagent',
+  'acp',
+]);
 
 /** F161: ACP transport config schema — matches AcpVariantConfig from cat-config-loader. */
 const acpConfigSchema = z
@@ -502,6 +512,8 @@ function defaultCliForClient(client: ClientId): { command: string; outputFormat:
       return { command: 'kimi', outputFormat: 'stream-json' };
     case 'opencode':
       return { command: 'opencode', outputFormat: 'json' };
+    case 'codearts':
+      return { command: 'codearts', outputFormat: 'json' };
     case 'antigravity':
       return { command: 'antigravity', outputFormat: 'json' };
     case 'a2a':
@@ -1288,7 +1300,8 @@ export const catsRoutes: FastifyPluginAsync<CatsRoutesOptions> = async (app, opt
               body.clientId === 'openai' ||
               body.clientId === 'google' ||
               body.clientId === 'kimi' ||
-              body.clientId === 'opencode'),
+              body.clientId === 'opencode' ||
+              body.clientId === 'codearts'),
           // F247 KD-17: cli omitted when cloud-only (Remote MCP) provider.
           ...(resolvedCli ? { cli: resolvedCli } : {}),
           ...(!usesAcpTransport && body.cliConfigArgs ? { cliConfigArgs: body.cliConfigArgs } : {}),

@@ -21,6 +21,7 @@ export type ClientId =
   | 'pi'
   | 'antigravity'
   | 'opencode'
+  | 'codearts'
   | 'a2a'
   | 'catagent'
   | 'acp'; // F161: Generic ACP client for unknown/user-provided ACP agents
