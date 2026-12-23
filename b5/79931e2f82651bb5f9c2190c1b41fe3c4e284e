@@ -1,0 +1,65 @@
+packages/shared/src/types/cat-carrier.ts
+  s_6a32fde087f2b1::t_c23468c47fc913 11
+  s_6a32fde087f2b1::t_c3c1733268961b 24
+packages/api/test/codearts-agent-service.test.js
+  s_6a32fde087f2b1::t_4e6c2adbf95ae8 1-6,8-119,121-215
+  s_6a32fde087f2b1::t_f3fd1f2f1705ef 7,120
+packages/web/src/components/settings/members/manual-runtime-choices.ts
+  s_6a32fde087f2b1::t_41e77d6210f6b0 9
+packages/api/src/domains/cats/services/agents/providers/CodeArtsAgentService.ts
+  s_6a32fde087f2b1::t_b3b7bc3da8e9f9 1-26,28-326,328-349
+  s_6a32fde087f2b1::t_f3fd1f2f1705ef 27,327
+packages/api/src/utils/codearts-runtime.ts
+  s_6a32fde087f2b1::t_f3fd1f2f1705ef 24
+  s_6a32fde087f2b1::t_b32918d8612402 49-50,67
+  s_6a32fde087f2b1::t_31f77837c85d7e 1-20,25-48,51-66,68-110
+  s_6a32fde087f2b1::t_1dad8e1dad7417 21-23
+packages/api/test/codearts-auth.test.js
+  s_6a32fde087f2b1::t_13cc46ca3851db 203
+  s_6a32fde087f2b1::t_9f43277109c02c 1-7,10,12-194,199-202,204-220
+  s_6a32fde087f2b1::t_f3fd1f2f1705ef 8-9,11,195-198
+packages/api/src/routes/cats.ts
+  s_6a32fde087f2b1::t_897dbe873c5019 515-516
+  s_6a32fde087f2b1::t_e512765cd45eaf 1303-1304
+  s_6a32fde087f2b1::t_2f96d1b3e636f8 116-126
+packages/api/src/utils/codearts-paths.ts
+  s_6a32fde087f2b1::t_d0ba7ea27219bc 1-72
+packages/api/src/utils/codearts-auth.ts
+  s_6a32fde087f2b1::t_f3fd1f2f1705ef 169-171,385-388
+  s_6a32fde087f2b1::t_933ef75e5652e3 138
+  s_6a32fde087f2b1::t_20c3458e23ad05 303-304,323-325
+  s_6a32fde087f2b1::t_3eac2bc3cb134b 1-13,15-137,139-168,172-302,305-322,326-384,389-425
+  s_6a32fde087f2b1::t_81e1ba911190ed 14
+packages/api/src/domains/cats/services/index.ts
+  s_6a32fde087f2b1::t_96e5f57e5d8af6 14
+packages/shared/src/types/cat.ts
+  s_6a32fde087f2b1::t_1a50fd3ce9907a 24
+packages/api/src/index.ts
+  s_6a32fde087f2b1::t_2f99bad9ac4980 2207-2209
+  s_6a32fde087f2b1::t_fdd6fb31052de4 195
+packages/web/src/components/hub-cat-editor.model.ts
+  s_6a32fde087f2b1::t_451643ae801f0e 170-171
+  s_6a32fde087f2b1::t_799772f9674ccd 111
+  s_6a32fde087f2b1::t_51db8cd5fbdc6b 16
+packages/web/src/components/HubMemberOverviewCard.tsx
+  s_6a32fde087f2b1::t_010676dae9cc7c 30
+  s_6a32fde087f2b1::t_834c14d23779c5 40
+packages/web/src/components/useHubCatEditorData.ts
+  s_6a32fde087f2b1::t_dfbd3e490ab7a4 265-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b579931e2f82651bb5f9c2190c1b41fe3c4e284e",
+  "prompts": {},
+  "sessions": {
+    "s_6a32fde087f2b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f87e7e7-bbd5-4803-972d-6c6a8ce9cf0d",
+        "model": "deepseek"
+      },
+      "human_author": "StoneChan00 <chensitongsndn@163.com>"
+    }
+  }
+}
