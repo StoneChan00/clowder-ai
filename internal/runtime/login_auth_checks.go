@@ -110,6 +110,11 @@ func parseCodexLoginStatus(out []byte, ok bool) AuthStatus {
 		}
 		return AuthStatus{State: AuthStateLoggedIn, Account: acct}
 	}
+	// codex-cli 0.174+ prints "API key configured - <redacted>" instead of
+	// "Logged in using an API key" for an API-key login.
+	if ok && strings.Contains(lower, "api key configured") {
+		return AuthStatus{State: AuthStateLoggedIn, Account: "API key"}
+	}
 	return AuthStatus{State: AuthStateUnknown}
 }
 

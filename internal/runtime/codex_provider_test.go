@@ -61,6 +61,9 @@ func TestCodexLoginStatus(t *testing.T) {
 	if got := parseCodexLoginStatus([]byte("Logged in using ChatGPT"), true); got.State != AuthStateLoggedIn || got.Account != "ChatGPT" {
 		t.Fatal(got)
 	}
+	if got := parseCodexLoginStatus([]byte("API key configured - private-sentinel"), true); got.State != AuthStateLoggedIn || got.Account != "API key" {
+		t.Fatal(got)
+	}
 }
 
 func TestCodexLoginStatusFailure(t *testing.T) {
@@ -68,7 +71,7 @@ func TestCodexLoginStatusFailure(t *testing.T) {
 	if got := parseCodexLoginStatus([]byte("Not logged in"), false); got.State != AuthStateLoggedOut {
 		t.Fatal(got)
 	}
-	for _, out := range []string{`Error loading configuration: CODEX_HOME points to "C:\\missing", but that path does not exist`, "Logged in using ChatGPT"} {
+	for _, out := range []string{`Error loading configuration: CODEX_HOME points to "C:\\missing", but that path does not exist`, "Logged in using ChatGPT", "API key configured - private-sentinel"} {
 		if got := parseCodexLoginStatus([]byte(out), false); got.State != AuthStateUnknown {
 			t.Errorf("%q: %+v", out, got)
 		}
